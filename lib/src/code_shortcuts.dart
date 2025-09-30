@@ -604,6 +604,6 @@ const Map<CodeShortcutType, List<ShortcutActivator>> _kDefaultCommonCodeShortcut
     SingleActivator(LogicalKeyboardKey.escape)
   ],
   CodeShortcutType.aiCompletion: [
-    SingleActivator(LogicalKeyboardKey.keyA, shift: true, alt: true)
+    SingleActivator(LogicalKeyboardKey.keyQ, control: true)
   ],
 };

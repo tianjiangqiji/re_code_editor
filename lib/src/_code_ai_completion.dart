@@ -1,5 +1,17 @@
 part of re_editor;
 
+/// AI补全回调函数类型定义
+/// 
+/// [textBeforeCursor] - 光标前的文字
+/// [textAfterCursor] - 光标后的文字
+/// [cursorPosition] - 光标位置信息，包含行索引和行内偏移量
+/// 返回值 - AI生成的建议文本
+typedef CodeAiCompletionCallback = Future<String> Function(
+  String textBeforeCursor,
+  String textAfterCursor,
+  CodeLinePosition cursorPosition,
+);
+
 class _CodeAiCompletionOverlay extends StatefulWidget {
   final Offset position;
   final String suggestion;
@@ -128,12 +140,44 @@ class CodeAiCompletionController extends ChangeNotifier {
   OverlayEntry? _overlayEntry;
   bool _isShowing = false;
   CodeAiCompletionBuilder? _builder;
+  int _contextCharCount = 50; // 默认上下文字符数为50
+  CodeAiCompletionCallback? _completionCallback;
 
   bool get isShowing => _isShowing;
+  int get contextCharCount => _contextCharCount;
 
   /// 设置自定义UI构建器
   void setBuilder(CodeAiCompletionBuilder? builder) {
     _builder = builder;
+  }
+
+  /// 设置上下文字符数
+  void setContextCharCount(int charCount) {
+    _contextCharCount = charCount;
+    notifyListeners();
+  }
+
+  /// 设置AI补全回调函数
+  void setCompletionCallback(CodeAiCompletionCallback? callback) {
+    _completionCallback = callback;
+  }
+
+  /// 请求AI补全
+  /// 
+  /// [textBeforeCursor] - 光标前的文字
+  /// [textAfterCursor] - 光标后的文字
+  /// [cursorPosition] - 光标位置
+  /// 返回Future<String> - AI生成的建议文本
+  Future<String> requestCompletion(
+    String textBeforeCursor,
+    String textAfterCursor,
+    CodeLinePosition cursorPosition,
+  ) async {
+    if (_completionCallback != null) {
+      return await _completionCallback!(textBeforeCursor, textAfterCursor, cursorPosition);
+    }
+    // 如果没有设置回调，返回默认建议
+    return '请设置AI补全回调函数以获取智能建议';
   }
 
   void showCompletion({

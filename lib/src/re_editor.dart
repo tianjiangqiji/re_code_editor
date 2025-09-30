@@ -50,7 +50,6 @@ part 'code_scroll.dart';
 part 'code_span.dart';
 part 'code_theme.dart';
 part 'code_toolbar.dart';
-part 'debug/_trace.dart';
 
 // 导出AI补全UI构建器类型
 typedef CodeAiCompletionBuilder = Widget Function(

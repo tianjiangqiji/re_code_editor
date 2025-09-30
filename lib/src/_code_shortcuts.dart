@@ -30,7 +30,32 @@ class _CodeShortcutsState extends State<_CodeShortcuts> {
 
   @override
   Widget build(BuildContext context) {
-    return Shortcuts(shortcuts: _shortcuts, child: widget.child);
+    return Focus(
+      onKeyEvent: (node, event) {
+        // 对于所有快捷键组合，都返回handled以防止系统触发提示音
+        // 但只处理KeyDownEvent，避免影响其他事件
+        if (event is KeyDownEvent) {
+          // 检查是否有修饰键被按下
+          final hasModifier = HardwareKeyboard.instance.logicalKeysPressed.any((key) => 
+              key == LogicalKeyboardKey.altLeft ||
+              key == LogicalKeyboardKey.altRight ||
+              key == LogicalKeyboardKey.controlLeft ||
+              key == LogicalKeyboardKey.controlRight ||
+              key == LogicalKeyboardKey.metaLeft ||
+              key == LogicalKeyboardKey.metaRight ||
+              key == LogicalKeyboardKey.shiftLeft ||
+              key == LogicalKeyboardKey.shiftRight);
+              
+          if (hasModifier) {
+            // 对于有修饰键的组合键，返回handled以防止系统触发提示音
+            // 但仍然允许Shortcuts组件处理已定义的快捷键
+            return KeyEventResult.handled;
+          }
+        }
+        return KeyEventResult.ignored;
+      },
+      child: Shortcuts(shortcuts: _shortcuts, child: widget.child),
+    );
   }
 
   void _buildShortcuts() {
@@ -276,7 +301,7 @@ class _CodeShortcutActions extends StatelessWidget {
     }
   };
 
-  void _handleAiCompletion(BuildContext context) {
+  void _handleAiCompletion(BuildContext context) async {
     if (aiCompletionController == null || readOnly) {
       return;
     }
@@ -291,47 +316,17 @@ class _CodeShortcutActions extends StatelessWidget {
     final currentLineIndex = selection.baseIndex;
     final currentLine = editingController.codeLines[currentLineIndex];
     final cursorOffsetInLine = selection.baseOffset;
+    
+    // 分割光标前后的文字
+    final textBeforeCursor = currentLine.text.substring(0, cursorOffsetInLine);
+    final textAfterCursor = currentLine.text.substring(cursorOffsetInLine);
 
-    // 获取当前行的上下文（光标前后各50个字符）
-    final lineStartOffset =
-        (cursorOffsetInLine - 50).clamp(0, currentLine.length);
-    final lineEndOffset =
-        (cursorOffsetInLine + 50).clamp(0, currentLine.length);
-    final currentLineContext =
-        currentLine.text.substring(lineStartOffset, lineEndOffset);
-
-    // 获取前一行和后一行的上下文（如果存在）
-    List<String> previousLinesContext = [];
-    List<String> nextLinesContext = [];
-
-    // 获取前面的行，直到上下文字符数达到50个
-    int prevLineIndex = currentLineIndex - 1;
-    int prevContextLength = lineStartOffset; // 当前行前面的字符数
-
-    while (prevLineIndex >= 0 && prevContextLength < 50) {
-      final previousLine = editingController.codeLines[prevLineIndex];
-      previousLinesContext.insert(0, previousLine.text); // 插入到列表开头，保持顺序
-      prevContextLength += previousLine.text.length;
-      prevLineIndex--;
-    }
-
-    int nextLineIndex = currentLineIndex + 1;
-    int nextContextLength = currentLine.length - lineEndOffset;
-
-    while (
-        nextLineIndex < editingController.lineCount && nextContextLength < 50) {
-      final nextLine = editingController.codeLines[nextLineIndex];
-      nextLinesContext.add(nextLine.text);
-      nextContextLength += nextLine.text.length;
-      nextLineIndex++;
-    }
-
-    // 组合上下文文本
-    final contextText =
-        '${previousLinesContext.join('\n')}\n$currentLineContext\n${nextLinesContext.join('\n')}';
-
-    // 模拟AI生成的建议，这里可以使用上下文信息
-    final suggestion = contextText;
+    // 创建光标位置对象
+    final cursorPosition = CodeLinePosition(
+      index: selection.baseIndex,
+      offset: selection.baseOffset,
+      affinity: selection.baseAffinity,
+    );
 
     // 计算弹窗位置（根据光标位置计算，并自动调整避免溢出）
     final _CodeFieldRender? render = inputController._editorKey?.currentContext
@@ -339,11 +334,6 @@ class _CodeShortcutActions extends StatelessWidget {
     Offset position = const Offset(100, 100); // 默认位置
 
     if (render != null) {
-      final cursorPosition = CodeLinePosition(
-        index: selection.baseIndex,
-        offset: selection.baseOffset,
-        affinity: selection.baseAffinity,
-      );
       final cursorScreenOffset =
           render.calculateTextPositionScreenOffset(cursorPosition, false);
       if (cursorScreenOffset != null) {
@@ -390,18 +380,58 @@ class _CodeShortcutActions extends StatelessWidget {
       }
     }
 
+    // 显示加载中的提示
     aiCompletionController!.showCompletion(
       context: context,
       position: position,
-      suggestion: suggestion,
+      suggestion: '正在获取AI建议...',
       onAccept: () {
-        // 在光标位置插入建议文本
-        editingController.replaceSelection(suggestion);
+        // 加载状态下不接受操作
       },
       onReject: () {
-        // 拒绝建议，不做任何操作
+        // 加载状态下可以关闭弹窗
+        aiCompletionController!.hideCompletion();
       },
     );
+
+    try {
+      // 通过回调函数获取AI建议
+      final suggestion = await aiCompletionController!.requestCompletion(textBeforeCursor, textAfterCursor, cursorPosition);
+      
+      // 关闭加载提示
+      aiCompletionController!.hideCompletion();
+      
+      // 显示AI建议
+      aiCompletionController!.showCompletion(
+        context: context,
+        position: position,
+        suggestion: suggestion,
+        onAccept: () {
+          // 在光标位置插入建议文本
+          editingController.replaceSelection(suggestion);
+        },
+        onReject: () {
+          // 拒绝建议，不做任何操作
+        },
+      );
+    } catch (e) {
+      // 关闭加载提示
+      aiCompletionController!.hideCompletion();
+      
+      // 显示错误信息
+      aiCompletionController!.showCompletion(
+        context: context,
+        position: position,
+        suggestion: '获取AI建议失败: $e',
+        onAccept: () {
+          // 错误状态下不接受操作
+        },
+        onReject: () {
+          // 关闭错误提示
+          aiCompletionController!.hideCompletion();
+        },
+      );
+    }
   }
 
   Object? _onAction(BuildContext context, Intent intent) {
@@ -437,7 +467,10 @@ class _CodeShortcutActions extends StatelessWidget {
           context.findAncestorStateOfType<_CodeAutocompleteState>();
       autocompleteState?.dismiss();
     }
-    return intent;
+    
+    // 对于未定义的快捷键，返回null以防止系统触发提示音
+    // 这样可以确保所有快捷键都被"消耗"，即使它们没有对应的处理程序
+    return null;
   }
 }
 
@@ -452,6 +485,7 @@ class _CompoDoNothingCallbackAction<T extends Intent>
 
   @override
   bool consumesKey(T intent) {
+    // 对于所有意图，都返回true以消耗按键事件，防止系统触发"未知快捷键"提示音
     return !controller.isComposing;
   }
 }
