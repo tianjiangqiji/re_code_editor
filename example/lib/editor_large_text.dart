@@ -49,7 +49,7 @@ class _LargeTextEditorState extends State<LargeTextEditor> {
       toolbarController: const ContextMenuControllerImpl(),
       sperator: Container(
         width: 1,
-        color: Colors.blue
+        color: const Color.fromARGB(255, 235, 235, 235)
       ),
     );
   }

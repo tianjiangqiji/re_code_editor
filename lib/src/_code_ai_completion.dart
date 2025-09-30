@@ -5,12 +5,14 @@ class _CodeAiCompletionOverlay extends StatefulWidget {
   final String suggestion;
   final VoidCallback onAccept;
   final VoidCallback onReject;
+  final CodeAiCompletionBuilder? builder;
 
   const _CodeAiCompletionOverlay({
     required this.position,
     required this.suggestion,
     required this.onAccept,
     required this.onReject,
+    this.builder,
   });
 
   @override
@@ -20,6 +22,18 @@ class _CodeAiCompletionOverlay extends StatefulWidget {
 class _CodeAiCompletionOverlayState extends State<_CodeAiCompletionOverlay> {
   @override
   Widget build(BuildContext context) {
+    // 如果提供了自定义构建器，则使用自定义UI
+    if (widget.builder != null) {
+      return widget.builder!(
+        context,
+        widget.position,
+        widget.suggestion,
+        widget.onAccept,
+        widget.onReject,
+      );
+    }
+    
+    // 否则使用默认UI
     return GestureDetector(
       onTap: () {
         // 点击弹窗外部区域时关闭弹窗
@@ -43,19 +57,16 @@ class _CodeAiCompletionOverlayState extends State<_CodeAiCompletionOverlay> {
                 elevation: 8.0,
                 borderRadius: BorderRadius.circular(8.0),
                 child: Container(
-                  constraints: const BoxConstraints(
-                    maxWidth: 400,
-                    minWidth: 200,
-                  ),
-                  padding: const EdgeInsets.all(12.0),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).cardColor,
-                    borderRadius: BorderRadius.circular(8.0),
-                    border: Border.all(
-                      color: Theme.of(context).dividerColor,
-                      width: 1.0,
+                    width: 400, // 固定宽度
+                    padding: const EdgeInsets.all(12.0),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).cardColor,
+                      borderRadius: BorderRadius.circular(8.0),
+                      border: Border.all(
+                        color: Theme.of(context).dividerColor,
+                        width: 1.0,
+                      ),
                     ),
-                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
@@ -68,6 +79,7 @@ class _CodeAiCompletionOverlayState extends State<_CodeAiCompletionOverlay> {
                       ),
                       const SizedBox(height: 8.0),
                       Container(
+                        width: 376,
                         padding: const EdgeInsets.all(8.0),
                         decoration: BoxDecoration(
                           color: Theme.of(context).colorScheme.surface,
@@ -115,8 +127,14 @@ class _CodeAiCompletionOverlayState extends State<_CodeAiCompletionOverlay> {
 class CodeAiCompletionController extends ChangeNotifier {
   OverlayEntry? _overlayEntry;
   bool _isShowing = false;
+  CodeAiCompletionBuilder? _builder;
 
   bool get isShowing => _isShowing;
+
+  /// 设置自定义UI构建器
+  void setBuilder(CodeAiCompletionBuilder? builder) {
+    _builder = builder;
+  }
 
   void showCompletion({
     required BuildContext context,
@@ -141,6 +159,7 @@ class CodeAiCompletionController extends ChangeNotifier {
           onReject();
           hideCompletion();
         },
+        builder: _builder,
       ),
     );
 

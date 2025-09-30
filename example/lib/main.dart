@@ -20,7 +20,7 @@ class MyApp extends StatelessWidget {
       title: 'Re-Editor',
       theme: ThemeData(
         colorScheme: const ColorScheme.light(
-          primary: Color.fromARGB(255, 255, 140, 0),
+          primary: Color.fromARGB(255, 0, 0, 0),
         )
       ),
       home: const MyHomePage(title: 'Re-Editor Demo Page'),
