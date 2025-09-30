@@ -312,14 +312,84 @@ class _CodeShortcutActions extends StatelessWidget {
       return;
     }
 
-    // 获取当前光标位置的上下文（当前行及前后行）
+    // 获取当前光标位置的上下文（多行上下文）
     final currentLineIndex = selection.baseIndex;
     final currentLine = editingController.codeLines[currentLineIndex];
     final cursorOffsetInLine = selection.baseOffset;
     
-    // 分割光标前后的文字
-    final textBeforeCursor = currentLine.text.substring(0, cursorOffsetInLine);
-    final textAfterCursor = currentLine.text.substring(cursorOffsetInLine);
+    // 获取上下文字符数设置
+    final contextCharCount = aiCompletionController!.contextCharCount;
+    
+    // 构建多行上下文
+    final StringBuffer beforeCursorBuffer = StringBuffer();
+    final StringBuffer afterCursorBuffer = StringBuffer();
+    
+    // 处理光标前的文本（包括当前行光标前的文本和之前的行）
+    int remainingChars = contextCharCount;
+    
+    // 1. 首先添加之前的行（从当前行的前一行开始，向上遍历）
+    // 使用临时列表存储行，然后反转顺序以保持正确的上下文顺序
+    final List<String> previousLines = [];
+    for (int i = currentLineIndex - 1; i >= 0 && remainingChars > 0; i--) {
+      final lineText = editingController.codeLines[i].text;
+      if (lineText.length <= remainingChars) {
+        previousLines.add(lineText);
+        remainingChars -= lineText.length + 1; // +1 是换行符
+      } else {
+        // 只添加行的末尾部分
+        final startIndex = lineText.length - remainingChars;
+        previousLines.add(lineText.substring(startIndex));
+        remainingChars = 0;
+      }
+    }
+    
+    // 将行按正确顺序添加到缓冲区（从最早到最晚）
+    for (int i = previousLines.length - 1; i >= 0; i--) {
+      beforeCursorBuffer.write('${previousLines[i]}\n');
+    }
+    
+    // 2. 然后添加当前行光标前的文本
+    final currentLineBeforeCursor = currentLine.text.substring(0, cursorOffsetInLine);
+    if (currentLineBeforeCursor.length <= remainingChars) {
+      beforeCursorBuffer.write(currentLineBeforeCursor);
+    } else {
+      // 如果当前行光标前的文本太长，只添加最后部分
+      final startIndex = currentLineBeforeCursor.length - remainingChars;
+      beforeCursorBuffer.write(currentLineBeforeCursor.substring(startIndex));
+    }
+    
+    // 处理光标后的文本（包括当前行光标后的文本和之后的行）
+    remainingChars = contextCharCount;
+    
+    // 1. 首先添加当前行光标后的文本
+    final currentLineAfterCursor = currentLine.text.substring(cursorOffsetInLine);
+    if (currentLineAfterCursor.length <= remainingChars) {
+      afterCursorBuffer.write(currentLineAfterCursor);
+      remainingChars -= currentLineAfterCursor.length;
+      
+      // 2. 然后添加之后的行（从当前行的下一行开始，向下遍历）
+      for (int i = currentLineIndex + 1; i < editingController.codeLines.length && remainingChars > 0; i++) {
+        final lineText = editingController.codeLines[i].text;
+        if (lineText.length <= remainingChars) {
+          // 在后面添加换行符和行文本
+          afterCursorBuffer.write('\n$lineText');
+          remainingChars -= lineText.length + 1; // +1 是换行符
+        } else {
+          // 只添加行的开头部分
+          final endIndex = remainingChars;
+          afterCursorBuffer.write('\n${lineText.substring(0, endIndex)}');
+          remainingChars = 0;
+        }
+      }
+    } else {
+      // 如果当前行光标后的文本太长，只添加开头部分
+      final endIndex = remainingChars;
+      afterCursorBuffer.write(currentLineAfterCursor.substring(0, endIndex));
+    }
+    
+    // 获取最终的光标前后文本
+    final textBeforeCursor = beforeCursorBuffer.toString();
+    final textAfterCursor = afterCursorBuffer.toString();
 
     // 创建光标位置对象
     final cursorPosition = CodeLinePosition(

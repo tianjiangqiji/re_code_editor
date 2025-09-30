@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:re_editor/re_editor.dart';
 import 'package:re_editor_exmaple/menu.dart';
 import 'package:re_editor_exmaple/find.dart';
@@ -18,19 +19,33 @@ class _AiCompletionEditorState extends State<AiCompletionEditor> {
   late CodeAiCompletionController _aiCompletionController;
   bool _enableAiCompletion = false;
   bool _useCustomUI = false;
-  int _contextCharCount = 50; // 默认上下文字符数为50
-  
+  int _contextCharCount = 100; // 默认上下文字符数
+
   // OpenAI配置
   String _openaiUrl = 'https://api.openai.com/v1'; // OpenAI API URL
-  final String _openaiApiKey = 'sk-xxxxxxx'; // 替换为您的OpenAI API密钥
+  String _openaiApiKey =
+      'sk-xxxxxxxxxxxxxxxxxxxxxxxxxxxxx'; // 替换为您的OpenAI API密钥
   String _openaiModel = 'DeepSeek-V3.1'; // 使用的模型
   late OpenAIClient _openaiClient; // OpenAI客户端
+  String? _systemPrompt; // 系统提示词
+
+  // 临时配置变量
+  String _tempOpenaiUrl = '';
+  String _tempOpenaiApiKey = '';
+  String _tempOpenaiModel ='';
+
+  // 控制器
+  late TextEditingController _urlController;
+  late TextEditingController _apiKeyController;
 
   @override
-void initState() {
-  super.initState();
-  // 初始化编辑器和AI补全控制器
-  _controller = CodeLineEditingController.fromText('''
+  void initState() {
+    super.initState();
+    // 加载系统提示词
+    _loadSystemPrompt();
+    
+    // 初始化编辑器和AI补全控制器
+    _controller = CodeLineEditingController.fromText('''
 // 欢迎使用AI补全功能！
 // 按 Ctrl+Q 触发AI补全
 
@@ -46,27 +61,31 @@ class MyClass {
 
 // 在任何位置按 Ctrl+Q 都会显示AI建议
 ''');
-  _aiCompletionController = CodeAiCompletionController();
-  // 设置上下文字符数，用于确定AI补全时获取的上下文长度
-  _aiCompletionController.setContextCharCount(_contextCharCount);
+    _aiCompletionController = CodeAiCompletionController();
+    // 设置上下文字符数，用于确定AI补全时获取的上下文长度
+    _aiCompletionController.setContextCharCount(_contextCharCount);
 
-  // 只有在启用自定义UI时才设置自定义UI构建器
-  if (_useCustomUI) {
-    _aiCompletionController.setBuilder(_customAiCompletionBuilder);
-  }
-  
-  // 设置AI补全回调函数，这是连接AI服务的核心接口
-  _aiCompletionController.setCompletionCallback(_aiCompletionHandler);
-  
-  // 初始化OpenAI客户端
+    // 只有在启用自定义UI时才设置自定义UI构建器
+    if (_useCustomUI) {
+      _aiCompletionController.setBuilder(_customAiCompletionBuilder);
+    }
+
+    // 设置AI补全回调函数，这是连接AI服务的核心接口
+    _aiCompletionController.setCompletionCallback(_aiCompletionHandler);
+
+    // 初始化OpenAI客户端
     _openaiClient = OpenAIClient(
       baseUrl: _openaiUrl,
       apiKey: _openaiApiKey,
     );
-}
+
+    // 初始化控制器
+    _urlController = TextEditingController(text: _openaiUrl);
+    _apiKeyController = TextEditingController(text: _openaiApiKey);
+  }
 
   /// AI补全处理函数
-  /// 
+  ///
   /// 当用户触发AI补全时（例如按Ctrl+Q），此函数会被调用
   /// 它接收当前代码上下文，并返回AI生成的补全建议
   Future<String> _aiCompletionHandler(
@@ -78,35 +97,44 @@ class MyClass {
     if (!_enableAiCompletion) {
       return '';
     }
-    
+
+    // 确保系统提示词已加载
+    if (_systemPrompt == null) {
+      await _loadSystemPrompt();
+    }
+
     try {
       // 构建发送给OpenAI的提示词
       final prompt = _buildPrompt(textBeforeCursor, textAfterCursor);
-      
+
+      // 调试：打印提示词内容
+      debugPrint('=== AI补全调试信息 ===');
+      debugPrint('完整提示词:\n$prompt');
+      debugPrint('====================');
+
       // 调用OpenAI API获取补全建议
       final response = await _openaiClient.createChatCompletion(
         request: CreateChatCompletionRequest(
           model: ChatCompletionModel.modelId(_openaiModel),
           messages: [
-            const ChatCompletionMessage.system(
-              content: '你是一个专业的编程助手，擅长提供代码补全建议。请根据提供的代码上下文，给出简洁、准确且符合当前编程语言语法的代码补全建议。',
+            ChatCompletionMessage.system(
+              content: _systemPrompt ?? '',
             ),
             ChatCompletionMessage.user(
               content: ChatCompletionUserMessageContent.string(prompt),
             ),
           ],
-          maxTokens: 150, // 限制生成内容的长度
-          temperature: 0.2, // 降低随机性，使输出更加确定
+          maxTokens: 200, // 限制生成内容的长度
+          temperature: 0.3, // 降低随机性，使输出更加确定
         ),
       );
-      
+
       // 解析API响应，提取补全建议
       final content = response.choices.first.message.content;
       if (content == null || content.isEmpty) {
         return '';
       }
-      
-      // 返回API生成的补全建议
+
       return content.trim();
     } catch (e) {
       // 如果API调用失败，打印错误并返回空字符串
@@ -114,20 +142,57 @@ class MyClass {
       return '';
     }
   }
-  
+
   /// 构建发送给OpenAI的提示词
   String _buildPrompt(String textBeforeCursor, String textAfterCursor) {
-    // 构建提示词
+    // 构建JSON格式的提示词
     return '''
-请根据以下代码上下文，提供合适的代码补全建议：
-
-```dart
-$textBeforeCursor[光标位置]$textAfterCursor
-```
-
-请提供简洁、准确且符合当前编程语言语法的代码补全建议。
-请直接返回补全的代码，不要包含解释或其他文本。
+{
+  "text_before_cursor": "${_escapeJsonString(textBeforeCursor)}",
+  "text_after_cursor": "${_escapeJsonString(textAfterCursor)}"
+}
 ''';
+  }
+
+  /// 转义JSON字符串中的特殊字符
+  String _escapeJsonString(String input) {
+    return input
+        .replaceAll('\\', '\\\\')
+        .replaceAll('"', '\\"')
+        .replaceAll('\n', '\\n')
+        .replaceAll('\r', '\\r')
+        .replaceAll('\t', '\\t');
+  }
+
+  /// 从assets加载系统提示词
+  Future<void> _loadSystemPrompt() async {
+    final String prompt = await rootBundle.loadString('assets/system_prompt.txt');
+    setState(() {
+      _systemPrompt = prompt;
+    });
+  } 
+
+  /// 保存API配置
+  void _saveApiConfig() {
+    setState(() {
+      _openaiUrl = _tempOpenaiUrl;
+      _openaiApiKey = _tempOpenaiApiKey;
+      _openaiModel = _tempOpenaiModel;
+
+      // 更新OpenAI客户端
+      _openaiClient = OpenAIClient(
+        baseUrl: _openaiUrl,
+        apiKey: _openaiApiKey,
+      );
+
+      // 显示保存成功提示
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('API配置已保存'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+    });
   }
 
   @override
@@ -135,6 +200,8 @@ $textBeforeCursor[光标位置]$textAfterCursor
     // 释放控制器资源，防止内存泄漏
     _controller.dispose();
     _aiCompletionController.dispose();
+    _urlController.dispose();
+    _apiKeyController.dispose();
     super.dispose();
   }
 
@@ -297,13 +364,14 @@ $textBeforeCursor[光标位置]$textAfterCursor
                     const SizedBox(width: 8),
                     const Expanded(
                       child: Text(
-                        '按 Ctrl+Q 触发AI补全功能。开启AI补全后，可在编辑器中按此快捷键获取AI代码建议。',
+                        '按 Ctrl+Q 触发AI补全功能。',
                         style: TextStyle(color: Colors.blue),
                       ),
                     ),
                     Row(
                       children: [
-                        const Text('AI补全: ', style: TextStyle(color: Colors.blue)),
+                        const Text('AI补全: ',
+                            style: TextStyle(color: Colors.blue)),
                         // 控制是否启用AI补全功能的开关
                         Switch(
                           value: _enableAiCompletion,
@@ -318,7 +386,8 @@ $textBeforeCursor[光标位置]$textAfterCursor
                     const SizedBox(width: 16),
                     Row(
                       children: [
-                        const Text('自定义UI: ', style: TextStyle(color: Colors.blue)),
+                        const Text('自定义UI: ',
+                            style: TextStyle(color: Colors.blue)),
                         // 控制是否使用自定义AI补全界面的开关
                         Switch(
                           value: _useCustomUI,
@@ -338,13 +407,9 @@ $textBeforeCursor[光标位置]$textAfterCursor
                         ),
                       ],
                     ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    const SizedBox(width: 32), // 与上方图标对齐
-                    const Text('上下文字符数: ', style: TextStyle(color: Colors.blue)),
+                    const SizedBox(width: 16),
+                    const Text('上下文字符数: ',
+                        style: TextStyle(color: Colors.blue)),
                     // 控制AI补全时获取的上下文长度的滑块
                     SizedBox(
                       width: 100,
@@ -358,14 +423,22 @@ $textBeforeCursor[光标位置]$textAfterCursor
                           setState(() {
                             _contextCharCount = value.toInt();
                             // 更新AI补全控制器的上下文字符数
-                            _aiCompletionController.setContextCharCount(_contextCharCount);
+                            _aiCompletionController
+                                .setContextCharCount(_contextCharCount);
                           });
                         },
                       ),
                     ),
-                    Text(_contextCharCount.toString(), style: const TextStyle(color: Colors.blue)),
-                    const SizedBox(width: 16),
-                    const Text('OpenAI API密钥: ', style: TextStyle(color: Colors.blue)),
+                    Text(_contextCharCount.toString(),
+                        style: const TextStyle(color: Colors.blue)),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    const SizedBox(width: 32), // 与上方图标对齐
+                    const Text('OpenAI API密钥: ',
+                        style: TextStyle(color: Colors.blue)),
                     // API密钥输入框
                     SizedBox(
                       width: 300,
@@ -377,24 +450,20 @@ $textBeforeCursor[光标位置]$textAfterCursor
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(4.0),
                           ),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 4),
                         ),
                         style: const TextStyle(fontSize: 14),
+                        controller: _apiKeyController,
                         onChanged: (value) {
-                          // 当API密钥改变时，更新OpenAI客户端
-                          setState(() {
-                            if (value.isNotEmpty) {
-                              _openaiClient = OpenAIClient(
-                                baseUrl: _openaiUrl,
-                                apiKey: value,
-                              );
-                            }
-                          });
+                          // 当API密钥改变时，更新临时变量
+                          _tempOpenaiApiKey = value;
                         },
                       ),
                     ),
                     const SizedBox(width: 16),
-                    const Text('API URL: ', style: TextStyle(color: Colors.blue)),
+                    const Text('API URL: ',
+                        style: TextStyle(color: Colors.blue)),
                     // API URL输入框
                     SizedBox(
                       width: 300,
@@ -405,21 +474,14 @@ $textBeforeCursor[光标位置]$textAfterCursor
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(4.0),
                           ),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 4),
                         ),
                         style: const TextStyle(fontSize: 14),
-                        controller: TextEditingController(text: _openaiUrl),
+                        controller: _urlController,
                         onChanged: (value) {
-                          // 当API URL改变时，更新OpenAI客户端
-                          setState(() {
-                            if (value.isNotEmpty) {
-                              _openaiUrl = value;
-                              _openaiClient = OpenAIClient(
-                                baseUrl: value,
-                                apiKey: _openaiApiKey,
-                              );
-                            }
-                          });
+                          // 当API URL改变时，更新临时变量
+                          _tempOpenaiUrl = value;
                         },
                       ),
                     ),
@@ -427,7 +489,7 @@ $textBeforeCursor[光标位置]$textAfterCursor
                     const Text('模型: ', style: TextStyle(color: Colors.blue)),
                     // 模型选择下拉框
                     DropdownButton<String>(
-                      value: _openaiModel,
+                      value: _tempOpenaiModel,
                       style: const TextStyle(color: Colors.blue),
                       underline: Container(
                         height: 2,
@@ -436,7 +498,7 @@ $textBeforeCursor[光标位置]$textAfterCursor
                       onChanged: (String? newValue) {
                         setState(() {
                           if (newValue != null) {
-                            _openaiModel = newValue;
+                            _tempOpenaiModel = newValue;
                           }
                         });
                       },
@@ -447,6 +509,20 @@ $textBeforeCursor[光标位置]$textAfterCursor
                           child: Text(value),
                         );
                       }).toList(),
+                    ),
+                    const SizedBox(width: 16),
+                    // 保存按钮
+                    ElevatedButton.icon(
+                      onPressed: _saveApiConfig,
+                      icon: const Icon(Icons.save, size: 18),
+                      label: const Text('保存配置'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.green.shade600,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 8),
+                        elevation: 2,
+                      ),
                     ),
                   ],
                 ),
@@ -478,7 +554,8 @@ $textBeforeCursor[光标位置]$textAfterCursor
                   ],
                 );
               },
-              findBuilder: (context, controller, readOnly) => CodeFindPanelView(controller: controller, readOnly: readOnly),
+              findBuilder: (context, controller, readOnly) =>
+                  CodeFindPanelView(controller: controller, readOnly: readOnly),
               toolbarController: const ContextMenuControllerImpl(),
               sperator: Container(
                   width: 1, color: const Color.fromARGB(255, 235, 235, 235)),
