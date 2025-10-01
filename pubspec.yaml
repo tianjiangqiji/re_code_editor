@@ -2,6 +2,7 @@ name: re_code_editor
 description: Re-Code-Editor is a powerful, lightweight text and code editor control based on Re-Editor, with added AI completion functionality.
 version: 0.1.0
 repository: https://github.com/tianjiangqiji/re_code_editor
+homepage: https://skyjee.cn
 
 environment:
   sdk: ">=2.17.3 <4.0.0"
