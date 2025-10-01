@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:re_code_editor/re_editor.dart';
+import 'package:re_code_editor/re_code_editor.dart';
 
 class ContextMenuItemWidget extends PopupMenuItem<void>
     implements PreferredSizeWidget {

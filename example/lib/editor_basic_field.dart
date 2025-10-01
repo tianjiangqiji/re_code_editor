@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:re_code_editor/re_editor.dart';
+import 'package:re_code_editor/re_code_editor.dart';
 import 'find.dart';
 
 class BasicField extends StatelessWidget {

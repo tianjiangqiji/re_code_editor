@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:re_code_editor/re_editor.dart';
+import 'package:re_code_editor/re_code_editor.dart';
 import 'find.dart';
 import 'menu.dart';
 import 'package:re_highlight/languages/dart.dart';

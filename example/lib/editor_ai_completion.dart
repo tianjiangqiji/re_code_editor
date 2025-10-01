@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
-import 'package:re_code_editor/re_editor.dart';
+import 'package:re_code_editor/re_code_editor.dart';
 import 'menu.dart';
 import 'find.dart';
 import 'package:openai_dart/openai_dart.dart';
@@ -82,7 +82,7 @@ class MyClass {
     // 初始化控制器
     _urlController = TextEditingController(text: _openaiUrl);
     _apiKeyController = TextEditingController(text: _openaiApiKey);
-    
+
     // 初始化临时配置变量
     _tempOpenaiUrl = _openaiUrl;
     _tempOpenaiApiKey = _openaiApiKey;
