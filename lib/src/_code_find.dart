@@ -1,7 +1,7 @@
-part of re_editor;
+part of re_code_editor;
 
-class _CodeFindControllerImpl extends ValueNotifier<CodeFindValue?> implements CodeFindController {
-
+class _CodeFindControllerImpl extends ValueNotifier<CodeFindValue?>
+    implements CodeFindController {
   late final CodeLineEditingController _controller;
   late final _IsolateTasker<_CodeFindPayload, CodeFindResult?> _tasker;
   late final TextEditingController _findInputController;
@@ -10,10 +10,15 @@ class _CodeFindControllerImpl extends ValueNotifier<CodeFindValue?> implements C
   late final FocusNode _replaceInputFocusNode;
   late bool _shouldNotUpdateResults;
 
-  _CodeFindControllerImpl(CodeLineEditingController controller, [CodeFindValue? value]) : super(value) {
-    _controller = controller is _CodeLineEditingControllerDelegate ? controller.delegate : controller;
+  _CodeFindControllerImpl(CodeLineEditingController controller,
+      [CodeFindValue? value])
+      : super(value) {
+    _controller = controller is _CodeLineEditingControllerDelegate
+        ? controller.delegate
+        : controller;
     _controller.addListener(_updateResult);
-    _tasker = _IsolateTasker<_CodeFindPayload, CodeFindResult?>('CodeFind', _run);
+    _tasker =
+        _IsolateTasker<_CodeFindPayload, CodeFindResult?>('CodeFind', _run);
     _findInputController = TextEditingController();
     _findInputController.addListener(_onFindPatternChanged);
     _findInputFocusNode = FocusNode();
@@ -86,27 +91,19 @@ class _CodeFindControllerImpl extends ValueNotifier<CodeFindValue?> implements C
     _findInputController.removeListener(_onFindPatternChanged);
     if (autoFilled != null) {
       _findInputController.value = TextEditingValue(
-        text: autoFilled,
-        selection: TextSelection(
-          baseOffset: 0,
-          extentOffset: autoFilled.length
-        )
-      );
+          text: autoFilled,
+          selection:
+              TextSelection(baseOffset: 0, extentOffset: autoFilled.length));
     } else {
       _findInputController.selection = TextSelection(
-        baseOffset: 0,
-        extentOffset: _findInputController.text.length
-      );
+          baseOffset: 0, extentOffset: _findInputController.text.length);
     }
     _findInputController.addListener(_onFindPatternChanged);
     final CodeFindValue preValue = value ?? const CodeFindValue.empty();
     value = preValue.copyWith(
-      option: preValue.option.copyWith(
-        pattern: _findInputController.text
-      ),
-      result: null,
-      searching: true
-    );
+        option: preValue.option.copyWith(pattern: _findInputController.text),
+        result: null,
+        searching: true);
     _updateResult();
   }
 
@@ -117,28 +114,22 @@ class _CodeFindControllerImpl extends ValueNotifier<CodeFindValue?> implements C
     _findInputController.removeListener(_onFindPatternChanged);
     if (autoFilled != null) {
       _findInputController.value = TextEditingValue(
-        text: autoFilled,
-        selection: TextSelection(
-          baseOffset: 0,
-          extentOffset: autoFilled.length
-        )
-      );
+          text: autoFilled,
+          selection:
+              TextSelection(baseOffset: 0, extentOffset: autoFilled.length));
     } else {
       _findInputController.selection = TextSelection(
-        baseOffset: 0,
-        extentOffset: _findInputController.text.length
-      );
+          baseOffset: 0, extentOffset: _findInputController.text.length);
     }
     _findInputController.addListener(_onFindPatternChanged);
     final CodeFindValue preValue = value ?? const CodeFindValue.empty();
     value = preValue.copyWith(
-      option: preValue.option.copyWith(
-        pattern: _findInputController.text,
-      ),
-      replaceMode: true,
-      result: null,
-      searching: true
-    );
+        option: preValue.option.copyWith(
+          pattern: _findInputController.text,
+        ),
+        replaceMode: true,
+        result: null,
+        searching: true);
     _updateResult();
   }
 
@@ -146,18 +137,14 @@ class _CodeFindControllerImpl extends ValueNotifier<CodeFindValue?> implements C
   void focusOnFindInput() {
     _findInputFocusNode.requestFocus();
     _findInputController.selection = TextSelection(
-      baseOffset: 0,
-      extentOffset: _findInputController.text.length
-    );
+        baseOffset: 0, extentOffset: _findInputController.text.length);
   }
 
   @override
   void focusOnReplaceInput() {
     _replaceInputFocusNode.requestFocus();
     _replaceInputController.selection = TextSelection(
-      baseOffset: 0,
-      extentOffset: _replaceInputController.text.length
-    );
+        baseOffset: 0, extentOffset: _replaceInputController.text.length);
   }
 
   @override
@@ -167,9 +154,7 @@ class _CodeFindControllerImpl extends ValueNotifier<CodeFindValue?> implements C
       return;
     }
     value = preValue.copyWith(
-      replaceMode: !preValue.replaceMode,
-      result: preValue.result
-    );
+        replaceMode: !preValue.replaceMode, result: preValue.result);
   }
 
   @override
@@ -184,12 +169,11 @@ class _CodeFindControllerImpl extends ValueNotifier<CodeFindValue?> implements C
       return;
     }
     value = value?.copyWith(
-      option: option.copyWith(
-        regex: !option.regex,
-      ),
-      result: null,
-      searching: true
-    );
+        option: option.copyWith(
+          regex: !option.regex,
+        ),
+        result: null,
+        searching: true);
     _updateResult();
   }
 
@@ -200,12 +184,11 @@ class _CodeFindControllerImpl extends ValueNotifier<CodeFindValue?> implements C
       return;
     }
     value = value?.copyWith(
-      option: option.copyWith(
-        caseSensitive: !option.caseSensitive,
-      ),
-      result: null,
-      searching: true
-    );
+        option: option.copyWith(
+          caseSensitive: !option.caseSensitive,
+        ),
+        result: null,
+        searching: true);
     _updateResult();
   }
 
@@ -215,9 +198,7 @@ class _CodeFindControllerImpl extends ValueNotifier<CodeFindValue?> implements C
     if (result == null || result.dirty) {
       return;
     }
-    final CodeFindValue newValue = value!.copyWith(
-      result: result.previous
-    );
+    final CodeFindValue newValue = value!.copyWith(result: result.previous);
     _expandChunkIfNeeded(newValue);
     value = newValue;
     if (result.matches.length == 1) {
@@ -234,9 +215,7 @@ class _CodeFindControllerImpl extends ValueNotifier<CodeFindValue?> implements C
     if (result == null || result.dirty) {
       return;
     }
-    final CodeFindValue newValue = value!.copyWith(
-      result: result.next
-    );
+    final CodeFindValue newValue = value!.copyWith(result: result.next);
     _expandChunkIfNeeded(newValue);
     value = newValue;
     if (result.matches.length == 1) {
@@ -263,10 +242,8 @@ class _CodeFindControllerImpl extends ValueNotifier<CodeFindValue?> implements C
     final CodeLines preCodeLine = _controller.codeLines;
     _controller.replaceSelection(_replaceInputController.text, selection);
     final CodeFindValue newValue = value!.copyWith(
-      result: result.next.copyWith(
-        dirty: !preCodeLine.equals(_controller.codeLines)
-      )
-    );
+        result: result.next
+            .copyWith(dirty: !preCodeLine.equals(_controller.codeLines)));
     _expandChunkIfNeeded(newValue);
     value = newValue;
   }
@@ -288,15 +265,14 @@ class _CodeFindControllerImpl extends ValueNotifier<CodeFindValue?> implements C
     final CodeLines preCodeLine = _controller.codeLines;
     _controller.replaceAll(regExp, _replaceInputController.text);
     value = value?.copyWith(
-      result: result.copyWith(
-        dirty: !preCodeLine.equals(_controller.codeLines)
-      )
-    );
+        result:
+            result.copyWith(dirty: !preCodeLine.equals(_controller.codeLines)));
   }
 
   @override
   CodeLineSelection? convertMatchToSelection(CodeLineSelection match) {
-    final CodeLineIndex baseIndex = _controller.lineIndex2Index(match.baseIndex);
+    final CodeLineIndex baseIndex =
+        _controller.lineIndex2Index(match.baseIndex);
     if (baseIndex.chunkIndex >= 0) {
       // This match is in a collapsed chunk, invisble
       return null;
@@ -312,9 +288,7 @@ class _CodeFindControllerImpl extends ValueNotifier<CodeFindValue?> implements C
       return null;
     }
     return match.copyWith(
-      baseIndex: baseIndex.index,
-      extentIndex: extentIndex.index
-    );
+        baseIndex: baseIndex.index, extentIndex: extentIndex.index);
   }
 
   void _onFindPatternChanged() {
@@ -326,12 +300,11 @@ class _CodeFindControllerImpl extends ValueNotifier<CodeFindValue?> implements C
       return;
     }
     value = value?.copyWith(
-      option: option.copyWith(
-        pattern: _findInputController.text,
-      ),
-      result: null,
-      searching: true
-    );
+        option: option.copyWith(
+          pattern: _findInputController.text,
+        ),
+        result: null,
+        searching: true);
     _updateResult();
   }
 
@@ -349,35 +322,28 @@ class _CodeFindControllerImpl extends ValueNotifier<CodeFindValue?> implements C
     }
     final CodeFindOption? option = value?.option;
     if (option == null || option.pattern.isEmpty) {
-      value = value?.copyWith(
-        result: null,
-        searching: false
-      );
+      value = value?.copyWith(result: null, searching: false);
       return;
     }
     final bool optionChanged = value?.result?.option != option;
-    if (!optionChanged && _controller.codeLines.equals(value?.result?.codeLines)) {
-      value = value?.copyWith(
-        result: value?.result,
-        searching: false
-      );
+    if (!optionChanged &&
+        _controller.codeLines.equals(value?.result?.codeLines)) {
+      value = value?.copyWith(result: value?.result, searching: false);
       return;
     }
-    _tasker.run(_CodeFindPayload(_controller.codeLines, _controller.unforldLineSelection, option), (result) {
+    _tasker.run(
+        _CodeFindPayload(
+            _controller.codeLines, _controller.unforldLineSelection, option),
+        (result) {
       if (option == value?.option) {
-        final CodeFindValue newValue = value!.copyWith(
-          result: result,
-          searching: false
-        );
+        final CodeFindValue newValue =
+            value!.copyWith(result: result, searching: false);
         if (optionChanged) {
           _expandChunkIfNeeded(newValue);
         }
         value = newValue;
       } else {
-        value = value?.copyWith(
-          result: null,
-          searching: false
-        );
+        value = value?.copyWith(result: null, searching: false);
       }
     });
   }
@@ -419,11 +385,13 @@ class _CodeFindControllerImpl extends ValueNotifier<CodeFindValue?> implements C
     if (regExp == null) {
       return null;
     }
-    final List<String> rawCodeLines = payload.codeLines.toList().fold([], (previousValue, element) {
+    final List<String> rawCodeLines =
+        payload.codeLines.toList().fold([], (previousValue, element) {
       previousValue.addAll(element.flat());
       return previousValue;
     });
-    final Iterable<Match> matches = regExp.allMatches(rawCodeLines.join(TextLineBreak.lf.value));
+    final Iterable<Match> matches =
+        regExp.allMatches(rawCodeLines.join(TextLineBreak.lf.value));
     if (matches.isEmpty) {
       return null;
     }
@@ -432,32 +400,33 @@ class _CodeFindControllerImpl extends ValueNotifier<CodeFindValue?> implements C
       final CodeLinePosition start = _findPosition(rawCodeLines, match.start);
       final CodeLinePosition end = _findPosition(rawCodeLines, match.end);
       selections.add(CodeLineSelection(
-        baseIndex: start.index,
-        baseOffset: start.offset,
-        extentIndex: end.index,
-        extentOffset: end.offset
-      ));
+          baseIndex: start.index,
+          baseOffset: start.offset,
+          extentIndex: end.index,
+          extentOffset: end.offset));
     }
     int index = selections.length - 1;
     for (; index > 0; index--) {
       if (selections[index].contains(payload.unforldLineSelection)) {
         break;
       }
-      if (selections[index].endIndex < payload.unforldLineSelection.startIndex) {
+      if (selections[index].endIndex <
+          payload.unforldLineSelection.startIndex) {
         break;
       }
-      if (selections[index].endIndex == payload.unforldLineSelection.startIndex &&
-        selections[index].endOffset <= payload.unforldLineSelection.startOffset) {
+      if (selections[index].endIndex ==
+              payload.unforldLineSelection.startIndex &&
+          selections[index].endOffset <=
+              payload.unforldLineSelection.startOffset) {
         break;
       }
     }
     return CodeFindResult(
-      index: index,
-      matches: selections,
-      option: payload.option,
-      codeLines: payload.codeLines,
-      dirty: false
-    );
+        index: index,
+        matches: selections,
+        option: payload.option,
+        codeLines: payload.codeLines,
+        dirty: false);
   }
 
   static CodeLinePosition _findPosition(List<String> codeLines, int index) {
@@ -471,20 +440,15 @@ class _CodeFindControllerImpl extends ValueNotifier<CodeFindValue?> implements C
       }
       start += codeLines[line].length + 1;
     }
-    return CodeLinePosition(
-      index: line,
-      offset: offset
-    );
+    return CodeLinePosition(index: line, offset: offset);
   }
-
 }
 
 class _CodeFindPayload {
-
   final CodeLines codeLines;
   final CodeLineSelection unforldLineSelection;
   final CodeFindOption option;
 
-  const _CodeFindPayload(this.codeLines, this.unforldLineSelection, this.option);
-
+  const _CodeFindPayload(
+      this.codeLines, this.unforldLineSelection, this.option);
 }

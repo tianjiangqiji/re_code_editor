@@ -1,4 +1,4 @@
-library re_editor;
+library re_code_editor;
 
 import 'dart:async';
 import 'dart:math';

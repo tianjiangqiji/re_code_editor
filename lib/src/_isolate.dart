@@ -1,4 +1,4 @@
-part of re_editor;
+part of re_code_editor;
 
 typedef IsolateRunnable<Req, Res> = Res Function(Req req);
 typedef IsolateCallback<Res> = void Function(Res res);

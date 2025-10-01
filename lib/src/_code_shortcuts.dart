@@ -1,4 +1,4 @@
-part of re_editor;
+part of re_code_editor;
 
 class _CodeShortcuts extends StatefulWidget {
   final CodeShortcutsActivatorsBuilder builder;
@@ -36,16 +36,17 @@ class _CodeShortcutsState extends State<_CodeShortcuts> {
         // 但只处理KeyDownEvent，避免影响其他事件
         if (event is KeyDownEvent) {
           // 检查是否有修饰键被按下
-          final hasModifier = HardwareKeyboard.instance.logicalKeysPressed.any((key) => 
-              key == LogicalKeyboardKey.altLeft ||
-              key == LogicalKeyboardKey.altRight ||
-              key == LogicalKeyboardKey.controlLeft ||
-              key == LogicalKeyboardKey.controlRight ||
-              key == LogicalKeyboardKey.metaLeft ||
-              key == LogicalKeyboardKey.metaRight ||
-              key == LogicalKeyboardKey.shiftLeft ||
-              key == LogicalKeyboardKey.shiftRight);
-              
+          final hasModifier = HardwareKeyboard.instance.logicalKeysPressed.any(
+              (key) =>
+                  key == LogicalKeyboardKey.altLeft ||
+                  key == LogicalKeyboardKey.altRight ||
+                  key == LogicalKeyboardKey.controlLeft ||
+                  key == LogicalKeyboardKey.controlRight ||
+                  key == LogicalKeyboardKey.metaLeft ||
+                  key == LogicalKeyboardKey.metaRight ||
+                  key == LogicalKeyboardKey.shiftLeft ||
+                  key == LogicalKeyboardKey.shiftRight);
+
           if (hasModifier) {
             // 对于有修饰键的组合键，返回handled以防止系统触发提示音
             // 但仍然允许Shortcuts组件处理已定义的快捷键
@@ -316,17 +317,17 @@ class _CodeShortcutActions extends StatelessWidget {
     final currentLineIndex = selection.baseIndex;
     final currentLine = editingController.codeLines[currentLineIndex];
     final cursorOffsetInLine = selection.baseOffset;
-    
+
     // 获取上下文字符数设置
     final contextCharCount = aiCompletionController!.contextCharCount;
-    
+
     // 构建多行上下文
     final StringBuffer beforeCursorBuffer = StringBuffer();
     final StringBuffer afterCursorBuffer = StringBuffer();
-    
+
     // 处理光标前的文本（包括当前行光标前的文本和之前的行）
     int remainingChars = contextCharCount;
-    
+
     // 1. 首先添加之前的行（从当前行的前一行开始，向上遍历）
     // 使用临时列表存储行，然后反转顺序以保持正确的上下文顺序
     final List<String> previousLines = [];
@@ -342,14 +343,15 @@ class _CodeShortcutActions extends StatelessWidget {
         remainingChars = 0;
       }
     }
-    
+
     // 将行按正确顺序添加到缓冲区（从最早到最晚）
     for (int i = previousLines.length - 1; i >= 0; i--) {
       beforeCursorBuffer.write('${previousLines[i]}\n');
     }
-    
+
     // 2. 然后添加当前行光标前的文本
-    final currentLineBeforeCursor = currentLine.text.substring(0, cursorOffsetInLine);
+    final currentLineBeforeCursor =
+        currentLine.text.substring(0, cursorOffsetInLine);
     if (currentLineBeforeCursor.length <= remainingChars) {
       beforeCursorBuffer.write(currentLineBeforeCursor);
     } else {
@@ -357,18 +359,21 @@ class _CodeShortcutActions extends StatelessWidget {
       final startIndex = currentLineBeforeCursor.length - remainingChars;
       beforeCursorBuffer.write(currentLineBeforeCursor.substring(startIndex));
     }
-    
+
     // 处理光标后的文本（包括当前行光标后的文本和之后的行）
     remainingChars = contextCharCount;
-    
+
     // 1. 首先添加当前行光标后的文本
-    final currentLineAfterCursor = currentLine.text.substring(cursorOffsetInLine);
+    final currentLineAfterCursor =
+        currentLine.text.substring(cursorOffsetInLine);
     if (currentLineAfterCursor.length <= remainingChars) {
       afterCursorBuffer.write(currentLineAfterCursor);
       remainingChars -= currentLineAfterCursor.length;
-      
+
       // 2. 然后添加之后的行（从当前行的下一行开始，向下遍历）
-      for (int i = currentLineIndex + 1; i < editingController.codeLines.length && remainingChars > 0; i++) {
+      for (int i = currentLineIndex + 1;
+          i < editingController.codeLines.length && remainingChars > 0;
+          i++) {
         final lineText = editingController.codeLines[i].text;
         if (lineText.length <= remainingChars) {
           // 在后面添加换行符和行文本
@@ -386,7 +391,7 @@ class _CodeShortcutActions extends StatelessWidget {
       final endIndex = remainingChars;
       afterCursorBuffer.write(currentLineAfterCursor.substring(0, endIndex));
     }
-    
+
     // 获取最终的光标前后文本
     final textBeforeCursor = beforeCursorBuffer.toString();
     final textAfterCursor = afterCursorBuffer.toString();
@@ -466,11 +471,12 @@ class _CodeShortcutActions extends StatelessWidget {
 
     try {
       // 通过回调函数获取AI建议
-      final suggestion = await aiCompletionController!.requestCompletion(textBeforeCursor, textAfterCursor, cursorPosition);
-      
+      final suggestion = await aiCompletionController!
+          .requestCompletion(textBeforeCursor, textAfterCursor, cursorPosition);
+
       // 关闭加载提示
       aiCompletionController!.hideCompletion();
-      
+
       // 显示AI建议
       aiCompletionController!.showCompletion(
         context: context,
@@ -487,7 +493,7 @@ class _CodeShortcutActions extends StatelessWidget {
     } catch (e) {
       // 关闭加载提示
       aiCompletionController!.hideCompletion();
-      
+
       // 显示错误信息
       aiCompletionController!.showCompletion(
         context: context,
@@ -537,7 +543,7 @@ class _CodeShortcutActions extends StatelessWidget {
           context.findAncestorStateOfType<_CodeAutocompleteState>();
       autocompleteState?.dismiss();
     }
-    
+
     // 对于未定义的快捷键，返回null以防止系统触发提示音
     // 这样可以确保所有快捷键都被"消耗"，即使它们没有对应的处理程序
     return null;

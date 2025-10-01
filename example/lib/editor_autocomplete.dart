@@ -2,9 +2,9 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:re_editor/re_editor.dart';
-import 'package:re_editor_exmaple/find.dart';
-import 'package:re_editor_exmaple/menu.dart';
+import 'package:re_code_editor/re_editor.dart';
+import 'find.dart';
+import 'menu.dart';
 import 'package:re_highlight/languages/dart.dart';
 import 'package:re_highlight/styles/atom-one-light.dart';
 
@@ -149,7 +149,7 @@ class _DefaultCodeAutocompleteListViewState
     return Container(
         constraints: BoxConstraints.loose(widget.preferredSize),
         decoration: BoxDecoration(
-            color: Colors.white, 
+            color: Colors.white,
             borderRadius: BorderRadius.circular(4),
             border: Border.all(color: Colors.black, width: 1),
             boxShadow: [
@@ -223,12 +223,9 @@ extension _CodePromptExtension on CodePrompt {
       return TextSpan(children: [
         span,
         TextSpan(
-            text: ' ${prompt.type}', 
+            text: ' ${prompt.type}',
             style: style.copyWith(
-              color: Colors.black54,
-              fontWeight: FontWeight.normal
-            )
-        )
+                color: Colors.black54, fontWeight: FontWeight.normal))
       ]);
     }
     if (prompt is CodeFunctionPrompt) {
@@ -237,10 +234,7 @@ extension _CodePromptExtension on CodePrompt {
         TextSpan(
             text: '(...) -> ${prompt.type}',
             style: style.copyWith(
-              color: Colors.black54,
-              fontWeight: FontWeight.normal
-            )
-        )
+                color: Colors.black54, fontWeight: FontWeight.normal))
       ]);
     }
     return span;

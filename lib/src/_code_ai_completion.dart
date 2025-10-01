@@ -1,7 +1,7 @@
-part of re_editor;
+part of re_code_editor;
 
 /// AI补全回调函数类型定义
-/// 
+///
 /// [textBeforeCursor] - 光标前的文字
 /// [textAfterCursor] - 光标后的文字
 /// [cursorPosition] - 光标位置信息，包含行索引和行内偏移量
@@ -28,7 +28,8 @@ class _CodeAiCompletionOverlay extends StatefulWidget {
   });
 
   @override
-  State<_CodeAiCompletionOverlay> createState() => _CodeAiCompletionOverlayState();
+  State<_CodeAiCompletionOverlay> createState() =>
+      _CodeAiCompletionOverlayState();
 }
 
 class _CodeAiCompletionOverlayState extends State<_CodeAiCompletionOverlay> {
@@ -44,7 +45,7 @@ class _CodeAiCompletionOverlayState extends State<_CodeAiCompletionOverlay> {
         widget.onReject,
       );
     }
-    
+
     // 否则使用默认UI
     return GestureDetector(
       onTap: () {
@@ -69,16 +70,16 @@ class _CodeAiCompletionOverlayState extends State<_CodeAiCompletionOverlay> {
                 elevation: 8.0,
                 borderRadius: BorderRadius.circular(8.0),
                 child: Container(
-                    width: 400, // 固定宽度
-                    padding: const EdgeInsets.all(12.0),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).cardColor,
-                      borderRadius: BorderRadius.circular(8.0),
-                      border: Border.all(
-                        color: Theme.of(context).dividerColor,
-                        width: 1.0,
-                      ),
+                  width: 400, // 固定宽度
+                  padding: const EdgeInsets.all(12.0),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).cardColor,
+                    borderRadius: BorderRadius.circular(8.0),
+                    border: Border.all(
+                      color: Theme.of(context).dividerColor,
+                      width: 1.0,
                     ),
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
@@ -86,8 +87,8 @@ class _CodeAiCompletionOverlayState extends State<_CodeAiCompletionOverlay> {
                       Text(
                         'AI建议',
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
+                              fontWeight: FontWeight.bold,
+                            ),
                       ),
                       const SizedBox(height: 8.0),
                       Container(
@@ -103,9 +104,12 @@ class _CodeAiCompletionOverlayState extends State<_CodeAiCompletionOverlay> {
                         child: SingleChildScrollView(
                           child: Text(
                             widget.suggestion,
-                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              fontFamily: 'monospace',
-                            ),
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodyMedium
+                                ?.copyWith(
+                                  fontFamily: 'monospace',
+                                ),
                           ),
                         ),
                       ),
@@ -163,7 +167,7 @@ class CodeAiCompletionController extends ChangeNotifier {
   }
 
   /// 请求AI补全
-  /// 
+  ///
   /// [textBeforeCursor] - 光标前的文字
   /// [textAfterCursor] - 光标后的文字
   /// [cursorPosition] - 光标位置
@@ -174,7 +178,8 @@ class CodeAiCompletionController extends ChangeNotifier {
     CodeLinePosition cursorPosition,
   ) async {
     if (_completionCallback != null) {
-      return await _completionCallback!(textBeforeCursor, textAfterCursor, cursorPosition);
+      return await _completionCallback!(
+          textBeforeCursor, textAfterCursor, cursorPosition);
     }
     // 如果没有设置回调，返回默认建议
     return '请设置AI补全回调函数以获取智能建议';

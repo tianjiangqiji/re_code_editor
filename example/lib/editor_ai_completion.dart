@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
-import 'package:re_editor/re_editor.dart';
-import 'package:re_editor_exmaple/menu.dart';
-import 'package:re_editor_exmaple/find.dart';
+import 'package:re_code_editor/re_editor.dart';
+import 'menu.dart';
+import 'find.dart';
 import 'package:openai_dart/openai_dart.dart';
 
 class AiCompletionEditor extends StatefulWidget {
@@ -32,7 +32,7 @@ class _AiCompletionEditorState extends State<AiCompletionEditor> {
   // 临时配置变量
   String _tempOpenaiUrl = '';
   String _tempOpenaiApiKey = '';
-  String _tempOpenaiModel ='';
+  String _tempOpenaiModel = 'DeepSeek-V3.1';
 
   // 控制器
   late TextEditingController _urlController;
@@ -43,7 +43,7 @@ class _AiCompletionEditorState extends State<AiCompletionEditor> {
     super.initState();
     // 加载系统提示词
     _loadSystemPrompt();
-    
+
     // 初始化编辑器和AI补全控制器
     _controller = CodeLineEditingController.fromText('''
 // 欢迎使用AI补全功能！
@@ -82,6 +82,11 @@ class MyClass {
     // 初始化控制器
     _urlController = TextEditingController(text: _openaiUrl);
     _apiKeyController = TextEditingController(text: _openaiApiKey);
+    
+    // 初始化临时配置变量
+    _tempOpenaiUrl = _openaiUrl;
+    _tempOpenaiApiKey = _openaiApiKey;
+    _tempOpenaiModel = _openaiModel;
   }
 
   /// AI补全处理函数
@@ -166,11 +171,12 @@ class MyClass {
 
   /// 从assets加载系统提示词
   Future<void> _loadSystemPrompt() async {
-    final String prompt = await rootBundle.loadString('assets/system_prompt.txt');
+    final String prompt =
+        await rootBundle.loadString('assets/system_prompt.txt');
     setState(() {
       _systemPrompt = prompt;
     });
-  } 
+  }
 
   /// 保存API配置
   void _saveApiConfig() {

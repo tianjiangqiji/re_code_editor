@@ -1,6 +1,53 @@
-# Re-Editor
+# Re-Code-Editor
+Re-Code-Editor 是基于 Re-Editor 实现的代码编辑器，添加了AI智能补全功能。
 
-[![latest version](https://img.shields.io/pub/v/re_editor.svg?color=blue)](https://pub.dev/packages/re_editor)
+### AI 补全
+
+`Re-Code-Editor`支持AI智能补全功能，通过与AI服务集成，可以为用户提供智能代码补全建议。开发者可以通过设置AI补全控制器和回调函数来实现这一功能。
+
+![](arts/art03.gif)
+
+```dart
+// 创建AI补全控制器
+final aiCompletionController = CodeAiCompletionController();
+
+// 设置AI补全回调函数
+aiCompletionController.setCompletionCallback((textBeforeCursor, textAfterCursor, cursorPosition) async {
+  // 在这里实现与AI服务的交互
+  // 返回AI生成的补全建议
+  return 'AI生成的补全建议';
+});
+
+// 设置上下文字符数，用于确定AI补全时获取的上下文长度
+aiCompletionController.setContextCharCount(100);
+
+// 在CodeEditor中使用AI补全功能
+CodeEditor(
+  controller: _controller,
+  aiCompletionController: aiCompletionController,
+  enableAiCompletion: true,
+  // 其他配置...
+);
+```
+
+开发者还可以自定义AI补全的UI界面，通过设置自定义构建器来实现：
+
+```dart
+// 设置自定义UI构建器
+aiCompletionController.setBuilder((context, position, suggestion, onAccept, onReject) {
+  // 返回自定义的AI补全UI组件
+  return CustomAiCompletionUI(
+    position: position,
+    suggestion: suggestion,
+    onAccept: onAccept,
+    onReject: onReject,
+  );
+});
+```
+
+默认情况下，用户可以通过按下`Ctrl+Q`快捷键来触发AI补全功能。AI补全功能需要开发者自行实现与AI服务的交互逻辑，例如调用OpenAI API等。您可以参考`example`中的代码实现一个完整的AI补全功能。
+
+# Re-Editor
 
 `Re-Editor`是一个强大的轻量级文本和代码编辑器组件，是[Reqable](https://reqable.com)项目中的一个模块。`Re-Editor`既可以作为一个简单文本输入组件，也可以用来开发一个功能复杂的代码编辑器。和Flutter官方默认的`TextField`组件不一样的是，`Re-Editor`是专为多行文本的显示和输入量身定制，具备下面这些特性：
 
@@ -14,6 +61,7 @@
 - 大文本显示和编辑。
 - 显示行号和焦点行。
 - 智能输入。
+- Ai 智能补全。
 
 `Re-Editor`并非基于`TextField`进行二次封装，而是自行实现了各项元素的布局、绘制、事件处理等，针对大文本进行了特定优化，因此具备极高的性能，同时解决了`TextField`的各项痛点。
 
@@ -180,6 +228,7 @@ CodeAutocomplete(
 ```
 
 注意，`Re-Editor`只是一个轻量级的编辑器，不具备IDE动态语法分析功能，因此代码提示和补全功能存在较多的局限性。您可以参考`example`中的代码实现一个简单的代码提示和补全功能。
+
 
 ## 实现范例
 
